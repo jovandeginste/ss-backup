@@ -1,3 +1,11 @@
+## Getting started
+
+This is not working yet; get your session ID by logging in with your browser, and copying from the cookies.
+
+Steps (that don't work):
+
+Get your session ID and write the config file
+
 ```bash
 curl -sSLfv "${your_smartschool_url}/login" 2>&1 | grep -w -e PHPSESSID -e input
 ```
@@ -6,15 +14,14 @@ curl -sSLfv "${your_smartschool_url}/login" 2>&1 | grep -w -e PHPSESSID -e input
 
 ```bash
 curl "${your_smartschool_url}/login" \
-  -sSLf \
   -X POST \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
   -H "Cookie: PHPSESSID=${PHPSESSID}" \
-  --data "login_form[_username]=${username}&login_form[_password]=${password}&login_form[_generationTime]=${generationTime}&login_form[_token]=${token}"
-```
+  --data-raw "login_form%5B_username%5D=${username}&login_form%5B_password%5D=${password}&login_form%5B_generationTime%5D=${_generationTime}&login_form%5B_token%5D=${_token}"
+ ```
 
 ```bash
 curl "${your_smartschool_url}/2fa/api/v1/google-authenticator" \
-  -sSLf \
   -X POST \
   -H 'Content-Type: application/json' \
   -H "Cookie: PHPSESSID=${PHPSESSID}" \
