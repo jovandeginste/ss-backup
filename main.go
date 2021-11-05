@@ -26,9 +26,6 @@ func main() {
 		panic(err)
 	}
 
-	ss.EnableDebug()
-	ss.StopEarly = true
-
 	for _, box := range AllBoxes() {
 		if err := ss.SaveBox(box); err != nil {
 			panic(err)
@@ -64,6 +61,16 @@ func readConfig(basename string, config *SmartSchoolClientConfig) error {
 
 	if v.IsSet("backupRoot") {
 		config.BackupRoot = v.GetString("backupRoot")
+	}
+
+	if v.IsSet("debug") {
+		config.Debug = v.GetBool("debug")
+	}
+
+	if v.IsSet("stopEarly") {
+		config.StopEarly = v.GetBool("stopEarly")
+	} else {
+		config.StopEarly = true
 	}
 
 	return nil

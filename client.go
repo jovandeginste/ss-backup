@@ -15,6 +15,8 @@ type SmartSchoolClientConfig struct {
 	SessionID  string
 	UserAgent  string
 	BackupRoot string
+	Debug      bool
+	StopEarly  bool
 }
 
 type SmartSchoolClient struct {
@@ -62,6 +64,7 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 		SessionID:  config.SessionID,
 		UserAgent:  userAgent,
 		BackupRoot: root,
+		StopEarly:  config.StopEarly,
 	}
 
 	if err := ss.initURL(config.URL); err != nil {
@@ -70,6 +73,10 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 
 	ss.initClient()
 	ss.initLogger()
+
+	if config.Debug {
+		ss.EnableDebug()
+	}
 
 	return &ss, nil
 }
