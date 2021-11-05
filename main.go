@@ -1,0 +1,70 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/spf13/viper"
+)
+
+func main() {
+	configFile := "ss-backup"
+
+	if len(os.Args) > 1 {
+		configFile = os.Args[1]
+	}
+
+	var config SmartSchoolClientConfig
+
+	err := readConfig(configFile, &config)
+	if err != nil {
+		panic(err)
+	}
+
+	ss, err := NewSmartSchoolClient(config)
+	if err != nil {
+		panic(err)
+	}
+
+	ss.EnableDebug()
+	ss.StopEarly = true
+
+	for _, box := range AllBoxes() {
+		if err := ss.SaveBox(box); err != nil {
+			panic(err)
+		}
+	}
+}
+
+func readConfig(basename string, config *SmartSchoolClientConfig) error {
+	fmt.Println("Reading config file:", basename)
+
+	v := viper.New()
+
+	v.SetConfigName(basename) // name of config file (without extension)
+	v.AddConfigPath(".")      // optionally look for config in the working directory
+
+	if err := v.ReadInConfig(); err != nil {
+		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
+			return err
+		}
+	}
+
+	if v.IsSet("url") {
+		config.URL = v.GetString("url")
+	}
+
+	if v.IsSet("sessionID") {
+		config.SessionID = v.GetString("sessionID")
+	}
+
+	if v.IsSet("userAgent") {
+		config.UserAgent = v.GetString("userAgent")
+	}
+
+	if v.IsSet("backupRoot") {
+		config.BackupRoot = v.GetString("backupRoot")
+	}
+
+	return nil
+}
