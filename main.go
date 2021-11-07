@@ -41,7 +41,7 @@ func readConfig(basename string, config *SmartSchoolClientConfig) error {
 
 	v := viper.New()
 
-	v.SetConfigName(basename) // name of config file (without extension)
+	v.SetConfigFile(basename) // name of config file
 	v.AddConfigPath(".")      // optionally look for config in the working directory
 
 	if err := v.ReadInConfig(); err != nil {

@@ -13,8 +13,7 @@ totpSecret: "${your_smartschool_totp_secret}"
 Then run:
 
 ```bash
-# Attention: no file extension!
-go run . my-config
+go run . ./my-config.yaml
 ```
 
 ## Steps to reproduce using cURL
