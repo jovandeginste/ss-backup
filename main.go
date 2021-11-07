@@ -16,13 +16,16 @@ func main() {
 
 	var config SmartSchoolClientConfig
 
-	err := readConfig(configFile, &config)
-	if err != nil {
+	if err := readConfig(configFile, &config); err != nil {
 		panic(err)
 	}
 
 	ss, err := NewSmartSchoolClient(config)
 	if err != nil {
+		panic(err)
+	}
+
+	if err = ss.Login(); err != nil {
 		panic(err)
 	}
 
@@ -51,8 +54,16 @@ func readConfig(basename string, config *SmartSchoolClientConfig) error {
 		config.URL = v.GetString("url")
 	}
 
-	if v.IsSet("sessionID") {
-		config.SessionID = v.GetString("sessionID")
+	if v.IsSet("username") {
+		config.Username = v.GetString("username")
+	}
+
+	if v.IsSet("password") {
+		config.Password = v.GetString("password")
+	}
+
+	if v.IsSet("totpSecret") {
+		config.TOTPSecret = v.GetString("totpSecret")
 	}
 
 	if v.IsSet("userAgent") {

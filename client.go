@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io/ioutil"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -12,7 +14,9 @@ import (
 
 type SmartSchoolClientConfig struct {
 	URL        string
-	SessionID  string
+	Username   string
+	Password   string
+	TOTPSecret string
 	UserAgent  string
 	BackupRoot string
 	Debug      bool
@@ -21,12 +25,16 @@ type SmartSchoolClientConfig struct {
 
 type SmartSchoolClient struct {
 	BackupRoot string
-	SessionID  string
+	Username   string
+	Password   string
+	TOTPSecret string
 	UserAgent  string
 	StopEarly  bool
-	url        *url.URL
-	client     *retryablehttp.Client
-	logger     *logrus.Logger
+
+	SessionID *http.Cookie
+	url       *url.URL
+	client    *retryablehttp.Client
+	logger    *logrus.Logger
 }
 
 type SmartSchoolModule url.Values
@@ -41,13 +49,21 @@ const (
 )
 
 var (
-	ErrNoURL       = errors.New("no URL given")
-	ErrNoSessionID = errors.New("no session ID given")
+	ErrURLMissing         = errors.New("no URL in config file")
+	ErrCredentialsMissing = errors.New("credentials missing in config file")
 )
 
 func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, error) {
-	if config.SessionID == "" {
-		return nil, ErrNoSessionID
+	if config.Username == "" {
+		return nil, fmt.Errorf("%w: username", ErrCredentialsMissing)
+	}
+
+	if config.Password == "" {
+		return nil, fmt.Errorf("%w: password", ErrCredentialsMissing)
+	}
+
+	if config.TOTPSecret == "" {
+		return nil, fmt.Errorf("%w: TOTP secret", ErrCredentialsMissing)
 	}
 
 	userAgent := config.UserAgent
@@ -61,7 +77,9 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 	}
 
 	ss := SmartSchoolClient{
-		SessionID:  config.SessionID,
+		Username:   config.Username,
+		Password:   config.Password,
+		TOTPSecret: config.TOTPSecret,
 		UserAgent:  userAgent,
 		BackupRoot: root,
 		StopEarly:  config.StopEarly,
@@ -87,7 +105,7 @@ func (ss *SmartSchoolClient) EnableDebug() {
 
 func (ss *SmartSchoolClient) initURL(u string) error {
 	if u == "" {
-		return ErrNoURL
+		return ErrURLMissing
 	}
 
 	parsedURL, err := url.Parse(u)
@@ -120,7 +138,7 @@ func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Reque
 		return nil, err
 	}
 
-	defer req.Body.Close()
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
@@ -150,7 +168,7 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 		return nil, err
 	}
 
-	defer req.Body.Close()
+	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
@@ -162,6 +180,7 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 
 func (ss *SmartSchoolClient) buildRequest(method string, dispatcher SmartSchoolModule, request *Request) (*retryablehttp.Request, error) {
 	fullURL := ss.url
+	fullURL.Path = "/index.php"
 	fullURL.RawQuery = dispatcher.Encode()
 
 	encReq := ""
@@ -182,7 +201,7 @@ func (ss *SmartSchoolClient) buildRequest(method string, dispatcher SmartSchoolM
 		return nil, err
 	}
 
-	req.Header.Set("Cookie", "PHPSESSID="+ss.SessionID)
+	req.AddCookie(ss.SessionID)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", ss.UserAgent)
 
