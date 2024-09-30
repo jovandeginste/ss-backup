@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -19,17 +19,14 @@ type SmartSchoolClientConfig struct {
 	TOTPSecret string
 	UserAgent  string
 	BackupRoot string
+	Albums     bool
+	Messages   bool
 	Debug      bool
 	StopEarly  bool
 }
 
 type SmartSchoolClient struct {
-	BackupRoot string
-	Username   string
-	Password   string
-	TOTPSecret string
-	UserAgent  string
-	StopEarly  bool
+	SmartSchoolClientConfig
 
 	SessionID *http.Cookie
 	url       *url.URL
@@ -39,14 +36,9 @@ type SmartSchoolClient struct {
 
 type SmartSchoolModule url.Values
 
-func (d SmartSchoolModule) Encode() string {
-	return url.Values(d).Encode()
+func (d SmartSchoolModule) Values() url.Values {
+	return url.Values(d)
 }
-
-const (
-	DefaultBackupDir = "./tmp/"
-	DefaultUserAgent = "Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:94.0) Gecko/20100101 Firefox/94.0"
-)
 
 var (
 	ErrURLMissing         = errors.New("no URL in config file")
@@ -66,23 +58,8 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 		return nil, fmt.Errorf("%w: TOTP secret", ErrCredentialsMissing)
 	}
 
-	userAgent := config.UserAgent
-	if userAgent == "" {
-		userAgent = DefaultUserAgent
-	}
-
-	root := config.BackupRoot
-	if root == "" {
-		root = DefaultBackupDir
-	}
-
 	ss := SmartSchoolClient{
-		Username:   config.Username,
-		Password:   config.Password,
-		TOTPSecret: config.TOTPSecret,
-		UserAgent:  userAgent,
-		BackupRoot: root,
-		StopEarly:  config.StopEarly,
+		SmartSchoolClientConfig: config,
 	}
 
 	if err := ss.initURL(config.URL); err != nil {
@@ -128,7 +105,7 @@ func (ss *SmartSchoolClient) initClient() {
 }
 
 func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Request) (*ServerResponse, error) {
-	req, err := ss.buildRequest("POST", dispatcher, request)
+	req, err := ss.buildModuleRequest("POST", dispatcher, request)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +117,7 @@ func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Reque
 
 	defer resp.Body.Close()
 
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +135,7 @@ func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Reque
 }
 
 func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Request) ([]byte, error) {
-	req, err := ss.buildRequest("GET", dispatcher, request)
+	req, err := ss.buildModuleRequest("GET", dispatcher, request)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +147,7 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 
 	defer resp.Body.Close()
 
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -178,10 +155,10 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 	return body, nil
 }
 
-func (ss *SmartSchoolClient) buildRequest(method string, dispatcher SmartSchoolModule, request *Request) (*retryablehttp.Request, error) {
+func (ss *SmartSchoolClient) buildRequest(method string, path string, query url.Values, request *Request) (*retryablehttp.Request, error) {
 	fullURL := ss.url
-	fullURL.Path = "/index.php"
-	fullURL.RawQuery = dispatcher.Encode()
+	fullURL.Path = path
+	fullURL.RawQuery = query.Encode()
 
 	encReq := ""
 
@@ -208,21 +185,12 @@ func (ss *SmartSchoolClient) buildRequest(method string, dispatcher SmartSchoolM
 	return req, nil
 }
 
+func (ss *SmartSchoolClient) buildModuleRequest(method string, dispatcher SmartSchoolModule, request *Request) (*retryablehttp.Request, error) {
+	return ss.buildRequest(method, "/index.php", dispatcher.Values(), request)
+}
+
 func (ss *SmartSchoolClient) Fetch(m ServerResponseAttachmentListAttachment) ([]byte, error) {
 	module := DownloadSmartSchoolModule(m.FileID)
 
 	return ss.DoGet(module, nil)
-}
-
-func (ss *SmartSchoolClient) GetMessage(msgID int, box Box) (*ServerResponse, error) {
-	ss.logger.Infof("Fetching message ID %d@%s...", msgID, box)
-
-	request := &Request{
-		Command: []RequestCommand{
-			NewShowMessageCommand(msgID, box),
-			NewAttachmentListCommand(msgID, box),
-		},
-	}
-
-	return ss.DoPost(MessageSmartSchoolModule(), request)
 }

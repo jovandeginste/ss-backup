@@ -1,0 +1,156 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/url"
+	"os"
+	"path"
+
+	"github.com/hashicorp/go-retryablehttp"
+)
+
+var ErrNoNewImages = errors.New("no new images left")
+
+func (ss *SmartSchoolClient) BackupAlbums() error {
+	if !ss.Albums {
+		return nil
+	}
+
+	if err := os.MkdirAll(path.Join(ss.BackupRoot, "albums"), 0o700); err != nil {
+		return err
+	}
+
+	albums, err := ss.GetAlbums()
+	if err != nil {
+		return err
+	}
+
+	for _, a := range albums {
+		if err := ss.doAlbumBackup(&a); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
+	ss.logger.Infof("Backing up album '%s@%s'", album.Name, album.ID)
+
+	if err := os.MkdirAll(path.Join(ss.BackupRoot, "albums", album.ID), 0o700); err != nil {
+		return err
+	}
+
+	images, err := ss.GetAlbum(album.ID)
+	if err != nil {
+		return err
+	}
+
+	for _, image := range images {
+		if err := ss.SaveAlbumImage(album.ID, image); err != nil {
+			if errors.Is(err, ErrNoNewImages) {
+				ss.logger.Warnf("All images for '%s' downloaded.", album.Name)
+				return nil
+			}
+
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (ss *SmartSchoolClient) SaveAlbumImage(albumID string, image AlbumImage) error {
+	ss.logger.Debugf("Saving image '%s' to album '%s'", image.Name, albumID)
+
+	imagePath := path.Join(ss.BackupRoot, "albums", albumID, image.Name)
+
+	if _, err := os.Stat(imagePath); !os.IsNotExist(err) {
+		ss.logger.Infof("Image '%s' already saved.", image.Name)
+
+		if ss.StopEarly {
+			return ErrNoNewImages
+		}
+
+		return nil
+	}
+
+	req, err := retryablehttp.NewRequest("GET", image.URL.Download, nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := ss.client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(imagePath, body, 0o600); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (ss *SmartSchoolClient) GetAlbum(id string) ([]AlbumImage, error) {
+	req, err := ss.buildRequest("GET", "/photos/api/v1/media/albums/"+id, url.Values{}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := ss.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var images []AlbumImage
+
+	if err := json.Unmarshal(body, &images); err != nil {
+		return nil, err
+	}
+
+	return images, nil
+}
+
+func (ss *SmartSchoolClient) GetAlbums() ([]SmartSchoolAlbum, error) {
+	req, err := ss.buildRequest("GET", "/photos/api/v1/albums/", url.Values{}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := ss.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var albums []SmartSchoolAlbum
+
+	if err := json.Unmarshal(body, &albums); err != nil {
+		return nil, err
+	}
+
+	return albums, nil
+}
