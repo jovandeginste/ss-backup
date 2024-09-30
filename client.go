@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -97,6 +98,14 @@ func (ss *SmartSchoolClient) initURL(u string) error {
 
 func (ss *SmartSchoolClient) initLogger() {
 	ss.logger = logrus.New()
+	ss.client.Logger = log.New(io.Discard, "", log.LstdFlags)
+
+	ss.client.RequestLogHook = func(_ retryablehttp.Logger, req *http.Request, attempt int) {
+		ss.logger.WithFields(logrus.Fields{
+			"scheme":  req.URL.String(),
+			"attempt": attempt,
+		}).Debug("Sending request")
+	}
 }
 
 func (ss *SmartSchoolClient) initClient() {
