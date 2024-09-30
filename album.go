@@ -48,6 +48,15 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
+	jsonInfo, err := json.MarshalIndent(album, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(path.Join(ss.BackupRoot, "albums", album.ID, "metadata.json"), jsonInfo, 0o600); err != nil {
+		return err
+	}
+
 	for _, image := range images {
 		if err := ss.SaveAlbumImage(album.ID, image); err != nil {
 			if errors.Is(err, ErrNoNewImages) {
@@ -95,6 +104,15 @@ func (ss *SmartSchoolClient) SaveAlbumImage(albumID string, image AlbumImage) er
 	}
 
 	if err := os.WriteFile(imagePath, body, 0o600); err != nil {
+		return err
+	}
+
+	jsonInfo, err := json.MarshalIndent(image, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o600); err != nil {
 		return err
 	}
 
