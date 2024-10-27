@@ -62,7 +62,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
-	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o600); err != nil {
+	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o644); err != nil {
 		return err
 	}
 
@@ -111,7 +111,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return err
 	}
 
-	if err := os.WriteFile(imagePath, body, 0o600); err != nil {
+	if err := os.WriteFile(imagePath, body, 0o644); err != nil {
 		return err
 	}
 
@@ -120,7 +120,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return err
 	}
 
-	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o600); err != nil {
+	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o644); err != nil {
 		return err
 	}
 

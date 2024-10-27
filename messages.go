@@ -82,13 +82,13 @@ func (ss *SmartSchoolClient) SaveMessage(msgID int, box Box) error {
 				return err
 			}
 
-			if err := os.WriteFile(attFilename, res, 0o600); err != nil {
+			if err := os.WriteFile(attFilename, res, 0o644); err != nil {
 				return err
 			}
 		}
 	}
 
-	return os.WriteFile(filename, j, 0o600)
+	return os.WriteFile(filename, j, 0o644)
 }
 
 func (ss *SmartSchoolClient) SaveBox(box Box) error {
