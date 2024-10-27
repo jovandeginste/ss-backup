@@ -62,7 +62,11 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
-	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o644); err != nil {
+	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o644); err != nil { //nolint:gosec
+		return err
+	}
+
+	if err := os.Chtimes(path.Join(album.Path, "metadata.json"), album.DatePeriod.Start, album.DatePeriod.End); err != nil {
 		return err
 	}
 
@@ -75,6 +79,10 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 
 			return err
 		}
+	}
+
+	if err := os.Chtimes(album.Path, album.DatePeriod.Start, album.DatePeriod.End); err != nil {
+		return err
 	}
 
 	return nil
@@ -111,7 +119,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return err
 	}
 
-	if err := os.WriteFile(imagePath, body, 0o644); err != nil {
+	if err := os.WriteFile(imagePath, body, 0o644); err != nil { //nolint:gosec
 		return err
 	}
 
@@ -120,7 +128,15 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return err
 	}
 
-	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o644); err != nil {
+	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o644); err != nil { //nolint:gosec
+		return err
+	}
+
+	if err := os.Chtimes(imagePath, image.Date, image.Date); err != nil {
+		return err
+	}
+
+	if err := os.Chtimes(imagePath+".json", image.Date, image.Date); err != nil {
 		return err
 	}
 
