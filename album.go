@@ -45,7 +45,7 @@ func (ssa *SmartSchoolAlbum) CreateSlug() {
 }
 
 func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
-	ss.logger.Infof("Backing up album '%s@%s'", album.Slug, album.ID)
+	ss.logger.Infof("Backing up album '%s' (%s)", album.Slug, album.ID)
 
 	album.Path = path.Join(ss.BackupRoot, "albums", album.Slug)
 	if err := os.MkdirAll(album.Path, 0o700); err != nil {
