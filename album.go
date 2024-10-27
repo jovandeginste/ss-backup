@@ -66,7 +66,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
-	if err := os.Chtimes(path.Join(album.Path, "metadata.json"), album.DatePeriod.Start, album.DatePeriod.End); err != nil {
+	if err := os.Chtimes(path.Join(album.Path, "metadata.json"), album.Period, album.Period); err != nil {
 		return err
 	}
 
@@ -81,7 +81,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		}
 	}
 
-	if err := os.Chtimes(album.Path, album.DatePeriod.Start, album.DatePeriod.End); err != nil {
+	if err := os.Chtimes(album.Path, album.Period, album.Period); err != nil {
 		return err
 	}
 
