@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 
+	"github.com/gosimple/slug"
 	"github.com/hashicorp/go-retryablehttp"
 )
 
@@ -36,10 +37,18 @@ func (ss *SmartSchoolClient) BackupAlbums() error {
 	return nil
 }
 
-func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
-	ss.logger.Infof("Backing up album '%s@%s'", album.Name, album.ID)
+func (ssa *SmartSchoolAlbum) CreateSlug() {
+	d := ssa.Period.Format("2006-01-02")
+	n := slug.Make(ssa.Name)
 
-	if err := os.MkdirAll(path.Join(ss.BackupRoot, "albums", album.ID), 0o700); err != nil {
+	ssa.Slug = d + "_" + n
+}
+
+func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
+	ss.logger.Infof("Backing up album '%s@%s'", album.Slug, album.ID)
+
+	album.Path = path.Join(ss.BackupRoot, "albums", album.Slug)
+	if err := os.MkdirAll(album.Path, 0o700); err != nil {
 		return err
 	}
 
@@ -53,12 +62,12 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
-	if err := os.WriteFile(path.Join(ss.BackupRoot, "albums", album.ID, "metadata.json"), jsonInfo, 0o600); err != nil {
+	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o600); err != nil {
 		return err
 	}
 
 	for _, image := range images {
-		if err := ss.SaveAlbumImage(album.ID, image); err != nil {
+		if err := ss.SaveAlbumImage(album, image); err != nil {
 			if errors.Is(err, ErrNoNewImages) {
 				ss.logger.Warnf("All images for '%s' downloaded.", album.Name)
 				return nil
@@ -71,11 +80,10 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 	return nil
 }
 
-func (ss *SmartSchoolClient) SaveAlbumImage(albumID string, image AlbumImage) error {
-	ss.logger.Debugf("Saving image '%s' to album '%s'", image.Name, albumID)
+func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image AlbumImage) error {
+	ss.logger.Debugf("Saving image '%s' to album '%s'", image.Name, album.Slug)
 
-	imagePath := path.Join(ss.BackupRoot, "albums", albumID, image.Name)
-
+	imagePath := path.Join(album.Path, image.Name)
 	if _, err := os.Stat(imagePath); !os.IsNotExist(err) {
 		ss.logger.Infof("Image '%s' already saved.", image.Name)
 
@@ -168,6 +176,10 @@ func (ss *SmartSchoolClient) GetAlbums() ([]SmartSchoolAlbum, error) {
 
 	if err := json.Unmarshal(body, &albums); err != nil {
 		return nil, err
+	}
+
+	for i := range albums {
+		albums[i].CreateSlug()
 	}
 
 	return albums, nil

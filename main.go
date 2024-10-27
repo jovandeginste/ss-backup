@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/gosimple/slug"
 	"github.com/spf13/viper"
 )
 
@@ -13,6 +14,8 @@ const (
 )
 
 func main() {
+	slug.Lowercase = false
+
 	configFile := "ss-backup"
 
 	if len(os.Args) > 1 {
