@@ -63,7 +63,7 @@ func (ss *SmartSchoolClient) SaveMessage(msgID int, box Box) error {
 		return err
 	}
 
-	if err := os.MkdirAll(msgPath, 0o700); err != nil {
+	if err := os.MkdirAll(msgPath, 0o755); err != nil {
 		return err
 	}
 

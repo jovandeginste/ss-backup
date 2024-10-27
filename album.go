@@ -19,7 +19,7 @@ func (ss *SmartSchoolClient) BackupAlbums() error {
 		return nil
 	}
 
-	if err := os.MkdirAll(path.Join(ss.BackupRoot, "albums"), 0o700); err != nil {
+	if err := os.MkdirAll(path.Join(ss.BackupRoot, "albums"), 0o755); err != nil {
 		return err
 	}
 
@@ -48,7 +48,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 	ss.logger.Infof("Backing up album '%s' (%s)", album.Slug, album.ID)
 
 	album.Path = path.Join(ss.BackupRoot, "albums", album.Slug)
-	if err := os.MkdirAll(album.Path, 0o700); err != nil {
+	if err := os.MkdirAll(album.Path, 0o755); err != nil {
 		return err
 	}
 
