@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,7 +10,6 @@ import (
 	"path"
 
 	"github.com/gosimple/slug"
-	"github.com/hashicorp/go-retryablehttp"
 )
 
 var ErrNoNewImages = errors.New("no new images left")
@@ -91,7 +91,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image AlbumImage) error {
 	ss.logger.Debugf("Saving image '%s' to album '%s'", image.Name, album.Slug)
 
-	imagePath := path.Join(album.Path, image.Name)
+	imagePath := path.Join(album.Path, image.ID+"_"+image.Name)
 	if _, err := os.Stat(imagePath); !os.IsNotExist(err) {
 		ss.logger.Infof("Image '%s' already saved.", image.Name)
 
@@ -102,7 +102,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return nil
 	}
 
-	req, err := retryablehttp.NewRequest("GET", image.URL.Download, nil)
+	req, err := ss.buildRequest("GET", image.URL.Download, url.Values{}, nil)
 	if err != nil {
 		return err
 	}
@@ -117,6 +117,10 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return err
+	}
+
+	if bytes.Contains(body, []byte("DOCTYPE")) {
+		return errors.New("could not download image")
 	}
 
 	if err := os.WriteFile(imagePath, body, 0o644); err != nil { //nolint:gosec

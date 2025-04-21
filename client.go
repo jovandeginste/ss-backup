@@ -78,6 +78,7 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 }
 
 func (ss *SmartSchoolClient) EnableDebug() {
+	ss.client.Logger = ss.logger
 	ss.logger.SetLevel(logrus.DebugLevel)
 }
 
@@ -164,9 +165,13 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 	return body, nil
 }
 
+func (ss *SmartSchoolClient) urlFor(path string) *url.URL {
+	path = strings.TrimPrefix(path, ss.url.String())
+	return ss.url.ResolveReference(&url.URL{Path: path})
+}
+
 func (ss *SmartSchoolClient) buildRequest(method string, path string, query url.Values, request *Request) (*retryablehttp.Request, error) {
-	fullURL := ss.url
-	fullURL.Path = path
+	fullURL := ss.urlFor(path)
 	fullURL.RawQuery = query.Encode()
 
 	encReq := ""

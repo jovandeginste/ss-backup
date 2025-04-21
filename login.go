@@ -42,9 +42,9 @@ func (ss *SmartSchoolClient) Login() error {
 
 // Retrieve PHPSESSID (cookie) and generationTime & token (input on login form)
 func (ss *SmartSchoolClient) getLoginParameters() (*loginParameters, error) {
-	ss.url.Path = "/login"
+	loginURL := ss.urlFor("/login")
 
-	req, err := retryablehttp.NewRequest("GET", ss.url.String(), nil)
+	req, err := retryablehttp.NewRequest("GET", loginURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (ss *SmartSchoolClient) getLoginParameters() (*loginParameters, error) {
 
 // Retrieve a new PHPSESSID by performing a login
 func (ss *SmartSchoolClient) doLogin(lp *loginParameters) error {
-	ss.url.Path = "/login"
+	loginURL := ss.urlFor("/login")
 	request := url.Values{
 		"login_form[_username]":       []string{ss.Username},
 		"login_form[_password]":       []string{ss.Password},
@@ -93,7 +93,7 @@ func (ss *SmartSchoolClient) doLogin(lp *loginParameters) error {
 	}
 	postBody := strings.NewReader(request.Encode())
 
-	req, err := retryablehttp.NewRequest("POST", ss.url.String(), postBody)
+	req, err := retryablehttp.NewRequest("POST", loginURL.String(), postBody)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (ss *SmartSchoolClient) doLogin(lp *loginParameters) error {
 
 // Perform 2fa
 func (ss *SmartSchoolClient) doTOTP() error {
-	ss.url.Path = "/2fa/api/v1/google-authenticator"
+	gaURL := ss.urlFor("/2fa/api/v1/google-authenticator")
 
 	otp, err := getHOTPToken(ss.TOTPSecret)
 	if err != nil {
@@ -145,7 +145,7 @@ func (ss *SmartSchoolClient) doTOTP() error {
 
 	postBody := bytes.NewReader(encReq)
 
-	req, err := retryablehttp.NewRequest("POST", ss.url.String(), postBody)
+	req, err := retryablehttp.NewRequest("POST", gaURL.String(), postBody)
 	if err != nil {
 		return err
 	}
