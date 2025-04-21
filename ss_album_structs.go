@@ -146,7 +146,7 @@ type (
 		FNumber                     string    `json:"FNumber"`
 		FocalLengthIn35MmFilm       int       `json:"FocalLengthIn35mmFilm"`
 		FocalLength                 string    `json:"FocalLength"`
-		GPSAltitudeRef              string    `json:"GPSAltitudeRef"`
+		GPSAltitudeRef              any       `json:"GPSAltitudeRef"`
 		GPSAltitude                 string    `json:"GPSAltitude"`
 		GPSIFDPointer               int       `json:"GPS_IFD_Pointer"`
 		GPSLongitudeRef             string    `json:"GPSLongitudeRef"`
