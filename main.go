@@ -33,15 +33,7 @@ func main() {
 		panic(err)
 	}
 
-	if err = ss.Login(); err != nil {
-		panic(err)
-	}
-
-	if err := ss.BackupMessages(); err != nil {
-		panic(err)
-	}
-
-	if err := ss.BackupAlbums(); err != nil {
+	if err := ss.Run(); err != nil {
 		panic(err)
 	}
 }
@@ -57,6 +49,7 @@ func readConfig(basename string, config *SmartSchoolClientConfig) error {
 	v.SetDefault("backupRoot", DefaultBackupDir)
 	v.SetDefault("userAgent", DefaultUserAgent)
 	v.SetDefault("albums", true)
+	v.SetDefault("results", true)
 	v.SetDefault("messages", true)
 	v.SetDefault("stopEarly", true)
 	v.SetDefault("debug", false)
@@ -74,6 +67,7 @@ func readConfig(basename string, config *SmartSchoolClientConfig) error {
 	config.UserAgent = v.GetString("userAgent")
 	config.BackupRoot = v.GetString("backupRoot")
 	config.Albums = v.GetBool("albums")
+	config.Results = v.GetBool("results")
 	config.Messages = v.GetBool("messages")
 	config.Debug = v.GetBool("debug")
 	config.StopEarly = v.GetBool("stopEarly")

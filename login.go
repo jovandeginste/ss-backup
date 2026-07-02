@@ -44,7 +44,7 @@ func (ss *SmartSchoolClient) Login() error {
 func (ss *SmartSchoolClient) getLoginParameters() (*loginParameters, error) {
 	loginURL := ss.urlFor("/login")
 
-	req, err := retryablehttp.NewRequest("GET", loginURL.String(), nil)
+	req, err := retryablehttp.NewRequest(http.MethodGet, loginURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}

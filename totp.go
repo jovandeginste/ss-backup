@@ -27,6 +27,7 @@ func getHOTPToken(secret string) (string, error) {
 	// Signing the value using HMAC-SHA1 Algorithm
 	hash := hmac.New(sha1.New, key)
 	hash.Write(bs)
+
 	h := hash.Sum(nil)
 
 	// We're going to use a subset of the generated hash.
@@ -36,6 +37,7 @@ func getHOTPToken(secret string) (string, error) {
 	o := (h[19] & 15)
 
 	var header uint32
+
 	// Get 32 bit chunk from hash starting at the o
 	r := bytes.NewReader(h[o : o+4])
 	if err := binary.Read(r, binary.BigEndian, &header); err != nil {

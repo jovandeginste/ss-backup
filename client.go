@@ -21,6 +21,7 @@ type SmartSchoolClientConfig struct {
 	UserAgent  string
 	BackupRoot string
 	Albums     bool
+	Results    bool
 	Messages   bool
 	Debug      bool
 	StopEarly  bool
@@ -75,6 +76,26 @@ func NewSmartSchoolClient(config SmartSchoolClientConfig) (*SmartSchoolClient, e
 	}
 
 	return &ss, nil
+}
+
+func (ss *SmartSchoolClient) Run() error {
+	if err := ss.Login(); err != nil {
+		return err
+	}
+
+	f := []func() error{
+		ss.BackupMessages,
+		ss.BackupResults,
+		ss.BackupAlbums,
+	}
+
+	for _, fn := range f {
+		if err := fn(); err != nil {
+			ss.logger.Warn(err)
+		}
+	}
+
+	return nil
 }
 
 func (ss *SmartSchoolClient) EnableDebug() {
@@ -145,7 +166,7 @@ func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Reque
 }
 
 func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Request) ([]byte, error) {
-	req, err := ss.buildModuleRequest("GET", dispatcher, request)
+	req, err := ss.buildModuleRequest(http.MethodGet, dispatcher, request)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +191,7 @@ func (ss *SmartSchoolClient) urlFor(path string) *url.URL {
 	return ss.url.ResolveReference(&url.URL{Path: path})
 }
 
-func (ss *SmartSchoolClient) buildRequest(method string, path string, query url.Values, request *Request) (*retryablehttp.Request, error) {
+func (ss *SmartSchoolClient) buildRequest(method, path string, query url.Values, request *Request) (*retryablehttp.Request, error) {
 	fullURL := ss.urlFor(path)
 	fullURL.RawQuery = query.Encode()
 

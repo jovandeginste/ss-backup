@@ -5,6 +5,17 @@ import (
 	"net/url"
 )
 
+const (
+	SubsystemPostboxes = "postboxes"
+
+	RequestCommandParameterBoxType   = "boxType"
+	RequestCommandParameterBoxID     = "boxID"
+	RequestCommandParameterSortField = "sortField"
+	RequestCommandParameterSortKey   = "sortKey"
+	RequestCommandParameterPoll      = "poll"
+	RequestCommandParameterLayout    = "layout"
+)
+
 type Request struct {
 	XMLName xml.Name         `xml:"request"`
 	Command []RequestCommand `xml:"command"`
@@ -21,11 +32,11 @@ type RequestCommandParameters struct {
 }
 
 type CommandParameter struct {
-	Text interface{} `xml:",cdata"`
-	Name string      `xml:"name,attr"`
+	Text any    `xml:",cdata"`
+	Name string `xml:"name,attr"`
 }
 
-func NewRequestCommandParameters(params map[string]interface{}) RequestCommandParameters {
+func NewRequestCommandParameters(params map[string]any) RequestCommandParameters {
 	var cParams []CommandParameter
 
 	for k, v := range params {
@@ -37,7 +48,7 @@ func NewRequestCommandParameters(params map[string]interface{}) RequestCommandPa
 	}
 }
 
-func NewCommandParameter(name string, value interface{}) CommandParameter {
+func NewCommandParameter(name string, value any) CommandParameter {
 	return CommandParameter{
 		Name: name,
 		Text: value,
@@ -46,51 +57,51 @@ func NewCommandParameter(name string, value interface{}) CommandParameter {
 
 func NewMessageListCommand(box Box) RequestCommand {
 	return RequestCommand{
-		Subsystem: "postboxes",
+		Subsystem: SubsystemPostboxes,
 		Action:    ActionTypeListMessage,
-		Params: NewRequestCommandParameters(map[string]interface{}{
-			"boxType":   box,
-			"boxID":     0,
-			"sortField": "date",
-			"sortKey":   "desc",
-			"poll":      "false",
-			"layout":    "new",
+		Params: NewRequestCommandParameters(map[string]any{
+			RequestCommandParameterBoxType:   box,
+			RequestCommandParameterBoxID:     0,
+			RequestCommandParameterSortField: "date",
+			RequestCommandParameterSortKey:   "desc",
+			RequestCommandParameterPoll:      "false",
+			RequestCommandParameterLayout:    "new",
 		}),
 	}
 }
 
 func NewContinueMessagesCommand(box Box) RequestCommand {
 	return RequestCommand{
-		Subsystem: "postboxes",
+		Subsystem: SubsystemPostboxes,
 		Action:    ActionTypeContinueMessages,
-		Params: NewRequestCommandParameters(map[string]interface{}{
-			"boxType": box,
-			"boxID":   0,
-			"layout":  "new",
+		Params: NewRequestCommandParameters(map[string]any{
+			RequestCommandParameterBoxType: box,
+			RequestCommandParameterBoxID:   0,
+			RequestCommandParameterLayout:  "new",
 		}),
 	}
 }
 
 func NewShowMessageCommand(msgID int, box Box) RequestCommand {
 	return RequestCommand{
-		Subsystem: "postboxes",
+		Subsystem: SubsystemPostboxes,
 		Action:    ActionTypeShowMessage,
-		Params: NewRequestCommandParameters(map[string]interface{}{
-			"msgID":     msgID,
-			"boxType":   box,
-			"limitList": true,
+		Params: NewRequestCommandParameters(map[string]any{
+			"msgID":                        msgID,
+			RequestCommandParameterBoxType: box,
+			"limitList":                    true,
 		}),
 	}
 }
 
 func NewAttachmentListCommand(msgID int, box Box) RequestCommand {
 	return RequestCommand{
-		Subsystem: "postboxes",
+		Subsystem: SubsystemPostboxes,
 		Action:    ActionTypeListAttachment,
-		Params: NewRequestCommandParameters(map[string]interface{}{
-			"msgID":     msgID,
-			"boxType":   box,
-			"limitList": true,
+		Params: NewRequestCommandParameters(map[string]any{
+			"msgID":                        msgID,
+			RequestCommandParameterBoxType: box,
+			"limitList":                    true,
 		}),
 	}
 }

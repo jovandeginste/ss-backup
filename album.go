@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path"
@@ -74,6 +75,7 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		if err := ss.SaveAlbumImage(album, image); err != nil {
 			if errors.Is(err, ErrNoNewImages) {
 				ss.logger.Warnf("All images for '%s' downloaded.", album.Name)
+
 				return nil
 			}
 
@@ -102,7 +104,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return nil
 	}
 
-	req, err := ss.buildRequest("GET", image.URL.Download, url.Values{}, nil)
+	req, err := ss.buildRequest(http.MethodGet, image.URL.Download, url.Values{}, nil)
 	if err != nil {
 		return err
 	}
@@ -148,7 +150,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 }
 
 func (ss *SmartSchoolClient) GetAlbum(id string) ([]AlbumImage, error) {
-	req, err := ss.buildRequest("GET", "/photos/api/v1/media/albums/"+id, url.Values{}, nil)
+	req, err := ss.buildRequest(http.MethodGet, "/photos/api/v1/media/albums/"+id, url.Values{}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +177,7 @@ func (ss *SmartSchoolClient) GetAlbum(id string) ([]AlbumImage, error) {
 }
 
 func (ss *SmartSchoolClient) GetAlbums() ([]SmartSchoolAlbum, error) {
-	req, err := ss.buildRequest("GET", "/photos/api/v1/albums/", url.Values{}, nil)
+	req, err := ss.buildRequest(http.MethodGet, "/photos/api/v1/albums/", url.Values{}, nil)
 	if err != nil {
 		return nil, err
 	}

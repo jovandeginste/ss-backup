@@ -82,13 +82,13 @@ func (ss *SmartSchoolClient) SaveMessage(msgID int, box Box) error {
 				return err
 			}
 
-			if err := os.WriteFile(attFilename, res, 0o644); err != nil {
+			if err := os.WriteFile(attFilename, res, 0o644); err != nil { //nolint:gosec
 				return err
 			}
 		}
 	}
 
-	return os.WriteFile(filename, j, 0o644)
+	return os.WriteFile(filename, j, 0o644) //nolint:gosec
 }
 
 func (ss *SmartSchoolClient) SaveBox(box Box) error {
@@ -130,6 +130,7 @@ func (ss *SmartSchoolClient) parseBoxActions(box Box, actions []ServerResponseAc
 			if err := ss.SaveMessage(m.ID, box); err != nil {
 				if errors.Is(err, ErrNoNewMessages) {
 					ss.logger.Warnf("All messages for '%s' downloaded.", box)
+
 					return nil
 				}
 
