@@ -13,8 +13,17 @@ totpSecret: "${your_smartschool_totp_secret}"
 Then run:
 
 ```bash
-go run . ./my-config.yaml
+make build
+./bin/ss-backup ./my-config.yaml
 ```
+
+Or directly:
+
+```bash
+go run ./cmd/ss-backup ./my-config.yaml
+```
+
+The config file can also be passed with `--config` / `-c`.
 
 ## Steps to reproduce using cURL
 
