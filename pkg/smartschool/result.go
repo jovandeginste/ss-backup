@@ -1,10 +1,7 @@
 package smartschool
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"path"
@@ -38,51 +35,20 @@ func (ss *SmartSchoolClient) BackupResults() error {
 }
 
 func (ss *SmartSchoolClient) GetResults() ([]SmartSchoolResult, error) {
-	req, err := ss.buildRequest(http.MethodGet, "/results/api/v1/evaluations/", url.Values{"itemsOnPage": []string{"5000"}}, nil)
-	if err != nil {
-		return nil, err
-	}
+	query := url.Values{"itemsOnPage": []string{"5000"}}
 
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var result []SmartSchoolResult
-
-	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, err
-	}
-
-	return result, nil
+	return getJSON[[]SmartSchoolResult](ss, "/results/api/v1/evaluations/", query)
 }
 
 func (ss *SmartSchoolClient) GetResult(r *SmartSchoolResult) error {
-	req, err := ss.buildRequest(http.MethodGet, "/results/api/v1/evaluations/"+r.Identifier, url.Values{}, nil)
+	result, err := getJSON[SmartSchoolResult](ss, "/results/api/v1/evaluations/"+r.Identifier, nil)
 	if err != nil {
 		return err
 	}
 
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return err
-	}
+	*r = result
 
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-
-	return json.Unmarshal(body, r)
+	return nil
 }
 
 func (ss *SmartSchoolClient) doResultBackup(result *SmartSchoolResult) error {
@@ -92,7 +58,7 @@ func (ss *SmartSchoolClient) doResultBackup(result *SmartSchoolResult) error {
 	ss.logger.Info("Backing up result", "period", r, "result", s)
 
 	resultPath := path.Join(ss.BackupRoot, "results", r, s+".json")
-	if _, err := os.Stat(resultPath); !os.IsNotExist(err) {
+	if fileExists(resultPath) {
 		ss.logger.Info("Result already saved", "result", s)
 
 		if ss.StopEarly {
@@ -110,13 +76,7 @@ func (ss *SmartSchoolClient) doResultBackup(result *SmartSchoolResult) error {
 		return err
 	}
 
-	// TODO
-	jsonInfo, err := json.MarshalIndent(result, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	if err := os.WriteFile(resultPath, jsonInfo, 0o644); err != nil { //nolint:gosec
+	if err := writeJSON(resultPath, result); err != nil {
 		return err
 	}
 

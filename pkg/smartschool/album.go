@@ -2,11 +2,7 @@ package smartschool
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
-	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path"
 
@@ -58,16 +54,12 @@ func (ss *SmartSchoolClient) doAlbumBackup(album *SmartSchoolAlbum) error {
 		return err
 	}
 
-	jsonInfo, err := json.MarshalIndent(album, "", "  ")
-	if err != nil {
+	metadataPath := path.Join(album.Path, "metadata.json")
+	if err := writeJSON(metadataPath, album); err != nil {
 		return err
 	}
 
-	if err := os.WriteFile(path.Join(album.Path, "metadata.json"), jsonInfo, 0o644); err != nil { //nolint:gosec
-		return err
-	}
-
-	if err := os.Chtimes(path.Join(album.Path, "metadata.json"), album.Period, album.Period); err != nil {
+	if err := os.Chtimes(metadataPath, album.Period, album.Period); err != nil {
 		return err
 	}
 
@@ -94,7 +86,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 	ss.logger.Debug("Saving image", "image", image.Name, "album", album.Slug)
 
 	imagePath := path.Join(album.Path, image.ID+"_"+image.Name)
-	if _, err := os.Stat(imagePath); !os.IsNotExist(err) {
+	if fileExists(imagePath) {
 		ss.logger.Info("Image already saved", "image", image.Name)
 
 		if ss.StopEarly {
@@ -104,19 +96,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return nil
 	}
 
-	req, err := ss.buildRequest(http.MethodGet, image.URL.Download, url.Values{}, nil)
-	if err != nil {
-		return err
-	}
-
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
+	body, err := ss.get(image.URL.Download, nil)
 	if err != nil {
 		return err
 	}
@@ -129,12 +109,7 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 		return err
 	}
 
-	jsonInfo, err := json.MarshalIndent(image, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	if err := os.WriteFile(imagePath+".json", jsonInfo, 0o644); err != nil { //nolint:gosec
+	if err := writeJSON(imagePath+".json", image); err != nil {
 		return err
 	}
 
@@ -150,53 +125,12 @@ func (ss *SmartSchoolClient) SaveAlbumImage(album *SmartSchoolAlbum, image Album
 }
 
 func (ss *SmartSchoolClient) GetAlbum(id string) ([]AlbumImage, error) {
-	req, err := ss.buildRequest(http.MethodGet, "/photos/api/v1/media/albums/"+id, url.Values{}, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var images []AlbumImage
-
-	if err := json.Unmarshal(body, &images); err != nil {
-		return nil, err
-	}
-
-	return images, nil
+	return getJSON[[]AlbumImage](ss, "/photos/api/v1/media/albums/"+id, nil)
 }
 
 func (ss *SmartSchoolClient) GetAlbums() ([]SmartSchoolAlbum, error) {
-	req, err := ss.buildRequest(http.MethodGet, "/photos/api/v1/albums/", url.Values{}, nil)
+	albums, err := getJSON[[]SmartSchoolAlbum](ss, "/photos/api/v1/albums/", nil)
 	if err != nil {
-		return nil, err
-	}
-
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var albums []SmartSchoolAlbum
-
-	if err := json.Unmarshal(body, &albums); err != nil {
 		return nil, err
 	}
 

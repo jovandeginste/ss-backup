@@ -1,6 +1,7 @@
 package smartschool
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -136,14 +137,7 @@ func (ss *SmartSchoolClient) DoPost(dispatcher SmartSchoolModule, request *Reque
 		return nil, err
 	}
 
-	resp, err := ss.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
+	body, err := ss.doRequest(req)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +160,10 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 		return nil, err
 	}
 
+	return ss.doRequest(req)
+}
+
+func (ss *SmartSchoolClient) doRequest(req *retryablehttp.Request) ([]byte, error) {
 	resp, err := ss.client.Do(req)
 	if err != nil {
 		return nil, err
@@ -173,12 +171,31 @@ func (ss *SmartSchoolClient) DoGet(dispatcher SmartSchoolModule, request *Reques
 
 	defer func() { _ = resp.Body.Close() }()
 
-	body, err := io.ReadAll(resp.Body)
+	return io.ReadAll(resp.Body)
+}
+
+func (ss *SmartSchoolClient) get(path string, query url.Values) ([]byte, error) {
+	req, err := ss.buildRequest(http.MethodGet, path, query, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	return body, nil
+	return ss.doRequest(req)
+}
+
+func getJSON[T any](ss *SmartSchoolClient, path string, query url.Values) (T, error) {
+	var result T
+
+	body, err := ss.get(path, query)
+	if err != nil {
+		return result, err
+	}
+
+	if err := json.Unmarshal(body, &result); err != nil {
+		return result, err
+	}
+
+	return result, nil
 }
 
 func (ss *SmartSchoolClient) urlFor(path string) *url.URL {

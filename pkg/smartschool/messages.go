@@ -43,7 +43,7 @@ func (ss *SmartSchoolClient) SaveMessage(msgID int, box Box) error {
 
 	ss.logger.Debug("Writing message", "id", msgID, "box", box, "file", filename)
 
-	if _, err := os.Stat(filename); !os.IsNotExist(err) {
+	if fileExists(filename) {
 		ss.logger.Info("Message already saved", "id", msgID, "box", box)
 
 		if ss.StopEarly {
@@ -67,28 +67,40 @@ func (ss *SmartSchoolClient) SaveMessage(msgID int, box Box) error {
 		return err
 	}
 
+	if err := ss.saveAttachments(msg, msgID, box, msgPath); err != nil {
+		return err
+	}
+
+	return os.WriteFile(filename, j, 0o644) //nolint:gosec
+}
+
+func (ss *SmartSchoolClient) saveAttachments(msg *ServerResponse, msgID int, box Box, msgPath string) error {
 	for _, a := range msg.Response.Actions.Action {
 		if a.Data.Attachmentlist == nil {
 			continue
 		}
 
 		for _, att := range a.Data.Attachmentlist.Attachment {
-			attFilename := path.Join(msgPath, att.Name)
-
-			ss.logger.Debug("Downloading attachment", "attachmentID", att.FileID, "messageID", msgID, "box", box, "file", attFilename, "size", att.Size)
-
-			res, err := ss.Fetch(att)
-			if err != nil {
-				return err
-			}
-
-			if err := os.WriteFile(attFilename, res, 0o644); err != nil { //nolint:gosec
+			if err := ss.saveAttachment(att, msgID, box, msgPath); err != nil {
 				return err
 			}
 		}
 	}
 
-	return os.WriteFile(filename, j, 0o644) //nolint:gosec
+	return nil
+}
+
+func (ss *SmartSchoolClient) saveAttachment(att ServerResponseAttachmentListAttachment, msgID int, box Box, msgPath string) error {
+	attFilename := path.Join(msgPath, att.Name)
+
+	ss.logger.Debug("Downloading attachment", "attachmentID", att.FileID, "messageID", msgID, "box", box, "file", attFilename, "size", att.Size)
+
+	res, err := ss.Fetch(att)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(attFilename, res, 0o644) //nolint:gosec
 }
 
 func (ss *SmartSchoolClient) SaveBox(box Box) error {
